@@ -1,0 +1,23 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.3.2'
+    }
+}
+
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.filo.siriglow'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.filo.siriglow'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+}

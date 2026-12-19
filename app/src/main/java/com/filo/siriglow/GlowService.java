@@ -62,8 +62,8 @@ public class GlowService extends Service {
         protected void onDraw(Canvas c) {
             int w = getWidth(), h = getHeight();
             SweepGradient g = new SweepGradient(w / 2f, h / 2f,
-                    new int[]{Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN,
-                            Color.BLUE, Color.MAGENTA, Color.RED}, null);
+                   new int[]{Color.WHITE, Color.GRAY, Color.BLACK, Color.GRAY,
+        Color.WHITE, Color.GRAY, Color.WHITE}, null);
             Matrix m = new Matrix();
             m.setRotate(angle, w / 2f, h / 2f);
             g.setLocalMatrix(m);

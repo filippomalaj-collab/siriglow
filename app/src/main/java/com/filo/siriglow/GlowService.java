@@ -55,16 +55,21 @@ public class GlowService extends Service {
     public IBinder onBind(Intent i) { return null; }
 
     static class GlowView extends View {
+        private static final int N = 80;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float[] a = new float[2];
+        private final float[] b = new float[2];
         private float angle = 0;
-        private float level = 0;
+        private float phase = 0;
+        private float shown = 0;
+        private volatile float level = 0;
         private volatile boolean running = false;
-        private Thread micThread;
 
         GlowView(android.content.Context c) {
             super(c);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setMaskFilter(new BlurMaskFilter(18f, BlurMaskFilter.Blur.NORMAL));
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setMaskFilter(new BlurMaskFilter(14f, BlurMaskFilter.Blur.NORMAL));
             setLayerType(LAYER_TYPE_SOFTWARE, null);
         }
 
@@ -74,7 +79,7 @@ public class GlowService extends Service {
             if (getContext().checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                     != PackageManager.PERMISSION_GRANTED) return;
             running = true;
-            micThread = new Thread(() -> {
+            new Thread(() -> {
                 int size = AudioRecord.getMinBufferSize(16000,
                         AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
                 AudioRecord rec = new AudioRecord(MediaRecorder.AudioSource.MIC, 16000,
@@ -92,14 +97,23 @@ public class GlowService extends Service {
                 }
                 rec.stop();
                 rec.release();
-            });
-            micThread.start();
+            }).start();
         }
 
         @Override
         protected void onDetachedFromWindow() {
             running = false;
             super.onDetachedFromWindow();
+        }
+
+        private void pointAt(float t, int w, int h, float[] out) {
+            float m = 12;
+            float W = w - 2 * m, H = h - 2 * m;
+            float d = t * 2 * (W + H);
+            if (d < W) { out[0] = m + d; out[1] = m; }
+            else if (d < W + H) { out[0] = m + W; out[1] = m + d - W; }
+            else if (d < 2 * W + H) { out[0] = m + W - (d - W - H); out[1] = m + H; }
+            else { out[0] = m; out[1] = m + H - (d - 2 * W - H); }
         }
 
         @Override
@@ -112,9 +126,16 @@ public class GlowService extends Service {
             m.setRotate(angle, w / 2f, h / 2f);
             g.setLocalMatrix(m);
             paint.setShader(g);
-            paint.setStrokeWidth(20f + level * 70f);
-            c.drawRoundRect(12, 12, w - 12, h - 12, 60, 60, paint);
+            shown = shown * 0.7f + level * 0.3f;
+            for (int i = 0; i < N; i++) {
+                pointAt(i / (float) N, w, h, a);
+                pointAt((i + 1) / (float) N, w, h, b);
+                float wave = 0.5f + 0.5f * (float) Math.sin(phase + i * 0.5f);
+                paint.setStrokeWidth(8f + 6f * wave + shown * 70f * wave);
+                c.drawLine(a[0], a[1], b[0], b[1], paint);
+            }
             angle = (angle + 3) % 360;
+            phase += 0.25f;
             postInvalidateOnAnimation();
         }
     }

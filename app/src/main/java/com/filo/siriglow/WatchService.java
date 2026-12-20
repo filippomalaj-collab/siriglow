@@ -28,6 +28,7 @@ public class WatchService extends AccessibilityService {
         if (glow != null) return;
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         glow = new GlowService.GlowView(this);
+        glow.setAlpha(0f);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 -1, -1,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -39,12 +40,16 @@ public class WatchService extends AccessibilityService {
         p.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         wm.addView(glow, p);
+        glow.animate().alpha(1f).setDuration(400).start();
     }
 
     private void hide() {
         if (glow == null) return;
-        wm.removeView(glow);
+        final GlowService.GlowView v = glow;
         glow = null;
+        v.animate().alpha(0f).setDuration(400).withEndAction(() -> {
+            try { wm.removeView(v); } catch (Exception ignored) {}
+        }).start();
     }
 
     @Override

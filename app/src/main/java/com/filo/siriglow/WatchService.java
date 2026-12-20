@@ -11,14 +11,15 @@ public class WatchService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
         if (e.getPackageName() == null) return;
         String pkg = e.getPackageName().toString();
         String cls = e.getClassName() == null ? "" : e.getClassName().toString();
-        if (pkg.equals("ai.perplexity.app.android") && cls.contains("AssistantActivity")) {
-            show();
-        } else if (!pkg.equals("ai.perplexity.app.android")
-                && !pkg.equals("com.android.systemui")) {
+        if (pkg.equals("ai.perplexity.app.android")) {
+            if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                if (cls.contains("AssistantActivity")) show(); else hide();
+            }
+        } else if (!pkg.equals("com.android.systemui")
+                && !pkg.equals("com.filo.siriglow")) {
             hide();
         }
     }

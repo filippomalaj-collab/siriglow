@@ -40,7 +40,7 @@ public class WatchService extends AccessibilityService {
         p.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         wm.addView(glow, p);
-        glow.animate().alpha(1f).setDuration(400).start();
+      glow.post(() -> glow.animate().alpha(1f).setDuration(800).start());
     }
 
     private void hide() {

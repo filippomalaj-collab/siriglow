@@ -1,41 +1,53 @@
 package com.filo.siriglow;
 
 import android.accessibilityservice.AccessibilityService;
-import android.graphics.Color;
 import android.graphics.PixelFormat;
-import android.view.Gravity;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
-import android.widget.TextView;
 
 public class WatchService extends AccessibilityService {
-    private TextView tv;
-
-    @Override
-    protected void onServiceConnected() {
-        WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        tv = new TextView(this);
-        tv.setTextSize(14);
-        tv.setTextColor(Color.WHITE);
-        tv.setBackgroundColor(Color.BLACK);
-        tv.setText("Siri Glow pronto");
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
-                -1, -2,
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-                PixelFormat.TRANSLUCENT);
-        p.gravity = Gravity.TOP;
-        wm.addView(tv, p);
-    }
+    private WindowManager wm;
+    private GlowService.GlowView glow;
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
-        if (tv == null || e.getPackageName() == null) return;
-        tv.setText(e.getPackageName() + " / " + e.getClassName());
+        if (e.getPackageName() == null) return;
+        String pkg = e.getPackageName().toString();
+        String cls = e.getClassName() == null ? "" : e.getClassName().toString();
+        if (pkg.equals("ai.perplexity.app.android") && cls.contains("AssistantActivity")) {
+            show();
+        } else if (!pkg.equals("ai.perplexity.app.android")
+                && !pkg.equals("com.android.systemui")) {
+            hide();
+        }
+    }
+
+    private void show() {
+        if (glow != null) return;
+        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        glow = new GlowService.GlowView(this);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                -1, -1,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        p.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        wm.addView(glow, p);
+    }
+
+    private void hide() {
+        if (glow == null) return;
+        wm.removeView(glow);
+        glow = null;
     }
 
     @Override
-    public void onInterrupt() {}
+    public void onInterrupt() {
+        hide();
+    }
 }

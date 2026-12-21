@@ -93,7 +93,7 @@ public class GlowService extends Service {
                     double sum = 0;
                     for (int i = 0; i < n; i++) sum += buf[i] * buf[i];
                     double rms = Math.sqrt(sum / n);
-                    level = (float) Math.min(1.0, rms / 6000.0);
+                    level = (float) Math.min(1.0, rms / 1500.0);
                 }
                 rec.stop();
                 rec.release();
